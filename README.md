@@ -2,7 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader y futuras) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.2.0.0` (etiqueta Git `v4.2.0.0`). Release anterior: `v4.1.0.0`.
+**Versión estable:** `4.3.0.0` (etiqueta Git `v4.3.0.0`). Release anterior: `v4.2.0.0`.
+
+**Novedades en v4.3.0.0:** cliente `brokerCatalog()` con seis operaciones, sesiones mediante `sessionFromBrokerId()` y soporte HTTP `DELETE`. Se deprecan `connect`, `disconnect` y el método privado `createConnectionId`, conservando compatibilidad. `fromConnectionId` permanece vigente.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -41,7 +43,88 @@ Variables y clave de configuración:
 
 ## Uso rápido
 
-### 1. Conexión y sesión (`BrokerSession`)
+### 1. Catálogo de brokers y sesión (`BrokerSession`)
+
+El punto de entrada para administrar brokers es `TradingService::brokerCatalog()`. Comparte el transporte y la configuración del SDK. Sus operaciones devuelven `ActionResultInterface`; consulta `isSuccess()` antes de leer los datos con `getMappedData()` sin clase de destino.
+
+| Método | Petición |
+|--------|----------|
+| `list()` | `GET /v1/admin/broker-catalog` |
+| `create(array $payload)` | `POST /v1/admin/broker-catalog` |
+| `get(string $brokerId)` | `GET /v1/admin/broker-catalog/{broker_id}` |
+| `update(string $brokerId, array $payload)` | `PATCH /v1/admin/broker-catalog/{broker_id}` |
+| `delete(string $brokerId)` | `DELETE /v1/admin/broker-catalog/{broker_id}` |
+| `getServer(string $brokerId)` | `GET /v1/admin/broker-catalog/{broker_id}/server` |
+
+`create` y `update` reciben arrays asociativos con el contrato del servicio (`name`, `broker_type`, `credentials`, `integration`, incluida `integration.sdk`). Se envían sin transformar ni validar localmente: los campos omitidos siguen omitidos y los valores `null` explícitos se conservan. No se implementa `reconnect`.
+
+```php
+use Mmt\TradingServiceSdk\Platforms\TradingService;
+
+$trading = app(TradingService::class);
+$catalog = $trading->brokerCatalog();
+$result = $catalog->get($brokerId); // ID de catálogo, no ID de conexión.
+
+if ($result->isSuccess()) {
+    $broker = $result->getMappedData();
+    $connectionId = is_array($broker) ? ($broker['connection_id'] ?? null) : null;
+
+    if (is_string($connectionId) && $connectionId !== '') {
+        $session = $trading->fromConnectionId($connectionId);
+        $groups = $session->mt5()->listGroups(); // Para un broker MT5.
+    }
+}
+```
+
+Una entrada puede no tener `connection_id` disponible. El SDK no intenta conectarla ni reconectarla automáticamente. `fromConnectionId` permanece vigente: construye la sesión localmente con un ID de conexión y no comprueba su disponibilidad. El ID de catálogo y el ID de conexión son conceptos distintos.
+
+Los efectos de crear o eliminar una entrada pertenecen al contrato del servicio: no se presupone que crear conecte ni que eliminar desconecte. `delete` devuelve el resultado del transporte, con `data: null` en caso de éxito.
+
+Para obtener directamente una sesión a partir del ID de catálogo:
+
+```php
+$session = $trading->sessionFromBrokerId($brokerId);
+$mt5 = $session->mt5(); // Para un broker MT5.
+```
+
+`sessionFromBrokerId(string $brokerId): BrokerSessionInterface` realiza una consulta al catálogo y utiliza su `connection_id` para construir la sesión. Lanza `RuntimeException` si la consulta devuelve un error o la entrada no contiene un ID de conexión válido. No conecta, reconecta ni comprueba readiness; los errores lanzados por el transporte se propagan. `fromConnectionId` sigue disponible cuando ya conoces el ID de conexión.
+
+#### Primera creación: obtener el `brokerId`
+
+`brokerId` es el campo `id` de la entrada en el catálogo del Trading Service; no es el identificador local de tu aplicación ni el `connection_id`. Cuando el broker aún no existe, primero crea la entrada y guarda el `id` devuelto para las consultas posteriores:
+
+```php
+// $payload contiene los datos de alta según el contrato del Trading Service.
+$result = $trading->brokerCatalog()->create($payload);
+
+if (!$result->isSuccess()) {
+    throw new RuntimeException('No se pudo crear la entrada del broker.');
+}
+
+$broker = $result->getMappedData();
+$brokerId = is_array($broker) ? ($broker['id'] ?? null) : null;
+
+if (!is_string($brokerId) || trim($brokerId) === '') {
+    throw new RuntimeException('La respuesta no contiene un ID de catálogo válido.');
+}
+
+// Guarda $brokerId en tu aplicación para reutilizar esta entrada.
+$connectionId = $broker['connection_id'] ?? null;
+
+if (is_string($connectionId) && trim($connectionId) !== '') {
+    // Evita otra consulta si el alta ya devuelve una conexión disponible.
+    $session = $trading->fromConnectionId($connectionId);
+    $mt5 = $session->mt5(); // Para un broker MT5.
+}
+```
+
+Si el alta no devuelve una conexión válida, conserva el `brokerId`; aún no hay una sesión utilizable a partir de esa respuesta. En una operación posterior puedes consultar la conexión actual con `$trading->sessionFromBrokerId($brokerId)`, que lanzará `RuntimeException` mientras no haya un `connection_id` válido. No vuelvas a crear la entrada para obtener la sesión.
+
+La migración desde `connect($command)` requiere separar el alta en el catálogo de la obtención de sesión. Las interfaces de plataforma siguen disponibles en `BrokerSession`: `mt5()`, `b2t()` y `ctrader()`.
+
+#### Flujo de conexión anterior (deprecado)
+
+`connect`, `disconnect` y el método privado `createConnectionId` están deprecados por acuerdo del equipo. Conservan firmas y comportamiento, sin avisos en ejecución. Los ejemplos siguientes se mantienen como referencia de compatibilidad; para nuevas integraciones utiliza el catálogo. Eliminar una entrada del catálogo no constituye un reemplazo equivalente de `disconnect`.
 
 El punto de entrada es `TradingService`. Tras conectar el broker obtienes una sesión que encapsula el `connection_id` y expone la API por plataforma (`mt5()`, `b2t()`).
 
@@ -146,9 +229,19 @@ $b2t = resolve(B2TTradingServiceInterface::class, ['connectionId' => $connection
 
 El provider registra ambas implementaciones con **`bind`**, no singleton, para que cada resolución pueda llevar su propio `connectionId`.
 
+## Pruebas del checkout local
+
+Desde la raíz de Broker, ejecuta explícitamente las pruebas del paquete (no están incluidas en el `phpunit.xml` raíz):
+
+```bash
+php vendor/bin/phpunit --bootstrap packages/mmt/trading-service-sdk/tests/bootstrap.php packages/mmt/trading-service-sdk/tests/Unit
+```
+
+El bootstrap prioriza las clases de este checkout sobre la versión instalada en `vendor`. Las pruebas del catálogo y de `DELETE` usan transportes simulados, sin llamadas al servicio real.
+
 ## Buenas prácticas con `connection_id`
 
-- Obtén una conexión nueva (`connect` / flujo admin equivalente) **solo cuando** corresponda (alta de broker, rotación de credenciales, etc.), no en cada petición HTTP de tu app.
+- Consulta el catálogo para obtener el `connection_id` disponible del broker; el flujo `connect` anterior queda deprecado.
 - **Persiste** el `connection_id` (y lo que exija tu integración, p. ej. `broker_key`) y reutilízalo hasta que el servicio invalide la sesión.
 
 La forma devuelta al conectar está descrita en `Platforms\Shared\ObjectResponses\BrokerConnectionResponse`.
@@ -157,7 +250,8 @@ La forma devuelta al conectar está descrita en `Platforms\Shared\ObjectResponse
 
 | Capa | Rol |
 |------|-----|
-| **`TradingService`** | Conexión al broker y fábrica de `BrokerSession` / `fromConnectionId`. Acepta cualquier `ConnectCommandInterface`. |
+| **`TradingService`** | Acceso a `brokerCatalog()` y fábrica de sesiones mediante `fromConnectionId`. Conserva el flujo de conexión anterior deprecado. |
+| **`BrokerCatalogClient`** | Seis operaciones del catálogo, compartiendo `TransportInterface`; sin reconexión automática. |
 | **`BrokerSession` / `BrokerSessionInterface`** | Mantiene `connectionId` y delega en `mt5()` y `b2t()`. |
 | **`MT5TradingService` + `MT5TradingServiceInterface`** | Contrato y rutas bajo `/v1/mt5/connections/{connectionId}/…`. |
 | **`B2TTradingService` + `B2TTradingServiceInterface`** | Contrato y rutas bajo `/v1/b2t/connections/{connectionId}/…`. |
@@ -288,6 +382,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.0.0.0` | **Breaking:** alinea contratos B2Trader, elimina `dss_ws_base_url`, añade operaciones de balance/crédito y actualiza DTOs; incorpora hidratación recursiva de categorías de símbolos MT5. |
 | `v4.1.0.0` | Menor: MT5 `setUserExpertAdvisor` (`POST users/expert-advisor`), `SetUserExpertAdvisorCommand` (`login`, `enabled`). |
 | `v4.2.0.0` | Menor: MT5 `getUserExpertAdvisor` (`GET users/{login}/expert-advisor`), DTO `ExpertAdvisorItem` (`login`, `enabled`). |
+| `v4.3.0.0` | Menor: `brokerCatalog()` con listado, creación, consulta, actualización, eliminación y servidor derivado; `sessionFromBrokerId()`; transporte HTTP `DELETE`. Depreca el flujo anterior de conexión sin eliminarlo; mantiene `fromConnectionId` vigente. No incluye `reconnect`. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 

@@ -3,6 +3,7 @@
 namespace Mmt\TradingServiceSdk\Platforms;
 
 use Exception;
+use Mmt\TradingServiceSdk\BrokerCatalog\BrokerCatalogClient;
 use Mmt\TradingServiceSdk\Contracts\ConnectCommandInterface;
 use Mmt\TradingServiceSdk\Platforms\Shared\ObjectResponses\BrokerConnectionResponse;
 use Mmt\TradingServiceSdk\Session\BrokerSession;
@@ -10,6 +11,7 @@ use Mmt\TradingServiceSdk\Session\BrokerSessionInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\ActionResultInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\TransportInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\TransportPacket;
+use RuntimeException;
 
 class TradingService
 {
@@ -17,11 +19,42 @@ class TradingService
         private readonly TransportInterface $transport,
     ) {}
 
+    public function brokerCatalog(): BrokerCatalogClient
+    {
+        return new BrokerCatalogClient($this->transport);
+    }
+
+    /**
+     * Look up a catalog broker and build a session from its current connection_id.
+     * Does not connect, reconnect, or check connection readiness.
+     *
+     * @throws RuntimeException If the lookup fails or no valid connection_id is available.
+     */
+    public function sessionFromBrokerId(string $brokerId): BrokerSessionInterface
+    {
+        $result = $this->brokerCatalog()->get($brokerId);
+
+        if (! $result->isSuccess()) {
+            throw new RuntimeException('Failed to retrieve broker from catalog.');
+        }
+
+        $broker = $result->getMappedData();
+        $connectionId = is_array($broker) ? ($broker['connection_id'] ?? null) : null;
+
+        if (! is_string($connectionId) || trim($connectionId) === '') {
+            throw new RuntimeException('Catalog broker has no valid connection_id available.');
+        }
+
+        return $this->fromConnectionId($connectionId);
+    }
+
     /**
      * Connect to a broker and return a session.
      *
      * Hits POST /v1/admin/brokers/connect/{platform} — the platform slug is derived
      * from the command's platform_type and placed in the URL path, not the body.
+     *
+     * @deprecated Use sessionFromBrokerId() for catalog sessions and brokerCatalog() to manage catalog entries.
      *
      * @throws Exception If the connection fails.
      */
@@ -44,6 +77,7 @@ class TradingService
 
     /**
      * Build a session from an existing connection id without hitting the API.
+     * Accepts connection_id, not the catalog broker id. Does not check readiness.
      */
     public function fromConnectionId(string $connectionId): BrokerSessionInterface
     {
@@ -54,6 +88,9 @@ class TradingService
 
     /**
      * Disconnect an active broker connection.
+     *
+     * @deprecated The legacy Brokers connection flow is deprecated. Use brokerCatalog() for catalog operations.
+     * Catalog deletion is not a replacement for disconnecting a session.
      */
     public function disconnect(string $connectionId): void
     {
@@ -77,6 +114,8 @@ class TradingService
      * The body contains only connection credentials — no platform_type field.
      *
      * @return ActionResultInterface<BrokerConnectionResponse>
+     *
+     * @deprecated The legacy Brokers connection flow is deprecated; use brokerCatalog().
      */
     private function createConnectionId(ConnectCommandInterface $command): ActionResultInterface
     {
