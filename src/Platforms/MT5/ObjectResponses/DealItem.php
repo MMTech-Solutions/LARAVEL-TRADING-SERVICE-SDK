@@ -4,7 +4,6 @@ namespace Mmt\TradingServiceSdk\Platforms\MT5\ObjectResponses;
 
 use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
 
-
 #[WireMapped]
 final class DealItem
 {
@@ -31,5 +30,11 @@ final class DealItem
         public string $type,
         /** Entry (in/out). */
         public string $entry,
+        /** Signed deal commission; null when not supplied. */
+        public ?float $commission = null,
+        /** Signed deal swap; null when not supplied. */
+        public ?float $swap = null,
+        /** Actual deal comment. */
+        public ?string $comment = null,
     ) {}
 }

@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader y futuras) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.3.0.0` (etiqueta Git `v4.3.0.0`). Release anterior: `v4.2.0.0`.
+**Versión estable:** `4.3.1.0` (etiqueta Git `v4.3.1.0`). Release anterior: `v4.3.0.0`.
 
-**Novedades en v4.3.0.0:** cliente `brokerCatalog()` con seis operaciones, sesiones mediante `sessionFromBrokerId()` y soporte HTTP `DELETE`. Se deprecan `connect`, `disconnect` y el método privado `createConnectionId`, conservando compatibilidad. `fromConnectionId` permanece vigente.
+**Novedades en v4.3.1.0:** alinea el historial de deals MT5 con la API: timestamps opcionales en `GetDealsHistoryCommand` y campos nullable `commission`, `swap` y `comment` en `DealItem`. Conserva compatibilidad con las llamadas existentes.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -383,6 +383,8 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.1.0.0` | Menor: MT5 `setUserExpertAdvisor` (`POST users/expert-advisor`), `SetUserExpertAdvisorCommand` (`login`, `enabled`). |
 | `v4.2.0.0` | Menor: MT5 `getUserExpertAdvisor` (`GET users/{login}/expert-advisor`), DTO `ExpertAdvisorItem` (`login`, `enabled`). |
 | `v4.3.0.0` | Menor: `brokerCatalog()` con listado, creación, consulta, actualización, eliminación y servidor derivado; `sessionFromBrokerId()`; transporte HTTP `DELETE`. Depreca el flujo anterior de conexión sin eliminarlo; mantiene `fromConnectionId` vigente. No incluye `reconnect`. |
+
+| `v4.3.1.0` | Corrección: timestamps opcionales en el historial de deals MT5; omite valores null en la query y conserva cero. Añade `commission`, `swap` y `comment` nullable a `DealItem`. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 
