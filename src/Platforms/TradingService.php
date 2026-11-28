@@ -7,6 +7,7 @@ use Mmt\TradingServiceSdk\BrokerCatalog\BrokerCatalogClient;
 use Mmt\TradingServiceSdk\Contracts\ConnectCommandInterface;
 use Mmt\TradingServiceSdk\PlatformUsers\PlatformUserClient;
 use Mmt\TradingServiceSdk\Platforms\Shared\ObjectResponses\BrokerConnectionResponse;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\TradeLockerConnectCommand;
 use Mmt\TradingServiceSdk\Session\BrokerSession;
 use Mmt\TradingServiceSdk\Session\BrokerSessionInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\ActionResultInterface;
@@ -57,8 +58,8 @@ class TradingService
     /**
      * Connect to a broker and return a session.
      *
-     * Hits POST /v1/admin/brokers/connect/{platform} — the platform slug is derived
-     * from the command's platform_type and placed in the URL path, not the body.
+     * TradeLocker uses the broker catalog and requires the creation response to
+     * include a connection_id. Other commands use the legacy platform endpoint.
      *
      * @deprecated Use sessionFromBrokerId() for catalog sessions and brokerCatalog() to manage catalog entries.
      *
@@ -66,6 +67,25 @@ class TradingService
      */
     public function connect(ConnectCommandInterface $command, ?string &$connectionId = null): BrokerSessionInterface
     {
+        if ($command instanceof TradeLockerConnectCommand) {
+            $result = $this->brokerCatalog()->create($command->toArray());
+
+            if (! $result->isSuccess()) {
+                throw new RuntimeException('Failed to register TradeLocker broker in the catalog.');
+            }
+
+            $broker = $result->getMappedData();
+            $id = is_array($broker) ? ($broker['connection_id'] ?? null) : null;
+
+            if (! is_string($id) || trim($id) === '') {
+                throw new RuntimeException('TradeLocker broker was registered, but no connection_id was returned. Retrieve the existing broker from the catalog before opening a session.');
+            }
+
+            $connectionId = $id;
+
+            return $this->fromConnectionId($id);
+        }
+
         $response = $this->createConnectionId($command);
 
         if (! $response->isSuccess()) {

@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.6.1.0` (etiqueta Git `v4.6.1.0`). Release anterior: `v4.6.0.0`.
+**Versión estable:** `5.0.0.0` (etiqueta Git `v5.0.0.0`). Release anterior: `v4.6.1.0`.
 
-**Novedades en v4.6.1.0:** corrige parámetros de margen, posiciones y transacciones de TradeLocker y habilita la hidratación de sus DTOs.
+**Novedades en v5.0.0.0:** `TradeLockerConnectCommand` registra el broker en el catálogo de MMT. Actualiza las llamadas al constructor para pasar `name`, `credentials` y, opcionalmente, `sdk`.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -336,6 +336,33 @@ La lista autoritativa de operaciones disponibles es **`B2TTradingServiceInterfac
 
 ### TradeLocker
 
+#### Conexión del broker
+
+Registra el broker con `TradeLockerConnectCommand` y conserva el ID de catálogo devuelto.
+
+```php
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\TradeLockerConnectCommand;
+
+$command = new TradeLockerConnectCommand(
+    name: 'Mi broker TradeLocker',
+    credentials: $mmtCredentials,
+    sdk: $mmtSdkSettings,
+);
+$result = $trading->brokerCatalog()->create($command->toArray());
+```
+
+Cuando la entrada tenga un `connection_id` disponible, obtén el cliente desde la sesión:
+
+```php
+$tradeLocker = $trading->sessionFromBrokerId($brokerId)->tradelocker();
+```
+
+La [referencia de MMT](http://198.244.253.112:8072/openapi) define `credentials` como un string e `integration.sdk` como configuración del catálogo. Usa los valores y el formato que entregue el equipo de MMT para el broker TradeLocker. La referencia consultada no publica un payload de alta específico que indique cómo trasladar la URL y la clave de [TradeLocker Brand API](https://tradelocker.com/integrate-tradelocker/connectivity/) a esos campos.
+
+Para el acceso del trader, la [API pública](https://public-api.tradelocker.com/reference/getjwttokens) documenta `email`, `password` y `server` para obtener un JWT. Ahí `server` es el nombre del servidor del broker. Modela esas credenciales en el perfil del trader, con el entorno correspondiente.
+
+#### Operaciones
+
 La lista autoritativa de operaciones disponibles es **`TradeLockerTradingServiceInterface`**, alineada con las 41 operaciones de plataforma de la referencia OpenAPI: usuarios y cuentas, margen, transacciones, posiciones, órdenes, deals, historial de precios, símbolos y grupos.
 
 ```php
@@ -456,6 +483,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.5.0.0` | Menor: añade `TradingService::platformUsers()` y comandos tipados para listar, crear, editar y vincular perfiles con cuentas. |
 | `v4.6.0.0` | Menor: añade DTOs hidratables para perfiles platform-users y las respuestas de sus operaciones de cuenta. |
 | `v4.6.1.0` | Corrección: alinea los comandos y tipos de respuesta de TradeLocker con OpenAPI. |
+| `v5.0.0.0` | **Breaking:** cambia el constructor de `TradeLockerConnectCommand` y dirige el alta de TradeLocker al catálogo de MMT. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 
