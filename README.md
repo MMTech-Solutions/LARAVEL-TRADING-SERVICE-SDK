@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.4.0.0` (etiqueta Git `v4.4.0.0`). Release anterior: `v4.3.1.0`.
+**Versión estable:** `4.5.0.0` (etiqueta Git `v4.5.0.0`). Release anterior: `v4.4.0.0`.
 
-**Novedades en v4.4.0.0:** incorpora soporte para TradeLocker con su contrato, servicio, comandos y DTOs, además del acceso `$session->tradelocker()`.
+**Novedades en v4.5.0.0:** incorpora el cliente administrativo de platform-users, con comandos tipados para búsqueda, creación, edición y registro de cuentas.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -12,6 +12,7 @@ Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading
 
 - Centralizar URLs, verbos HTTP y forma de las peticiones respecto al contrato del servicio remoto.
 - Exponer **comandos** (`CommandInterface` + DTOs con `toArray()`) y un **resultado de acción** uniforme (`ActionResultInterface`), materializado en HTTP por `ResponseResult`, alineado con el envelope JSON del API.
+- Administrar perfiles globales de usuarios de trading y vincular cuentas con `TradingService::platformUsers()`, separado de las sesiones de plataforma.
 - Integrarse en **Laravel** mediante service provider, configuración y contenedor de inyección de dependencias.
 - Soportar múltiples plataformas de trading desde la misma sesión: `$session->mt5()`, `$session->b2t()`, `$session->ctrader()` y `$session->tradelocker()`.
 
@@ -248,12 +249,47 @@ El bootstrap prioriza las clases de este checkout sobre la versión instalada en
 
 La forma devuelta al conectar está descrita en `Platforms\Shared\ObjectResponses\BrokerConnectionResponse`.
 
+#### Perfiles globales de usuario y cuentas (`PlatformUserClient`)
+
+Los perfiles se gestionan desde `TradingService::platformUsers()`, fuera de `BrokerSession`: son perfiles globales a los que se vinculan cuentas que ya existen en una plataforma.
+
+| Método | Petición |
+|--------|----------|
+| `list(?CommandInterface $command = null)` (`ListPlatformUsersCommand`) | `GET /v1/admin/platform-users` |
+| `create(CommandInterface $command)` (`CreatePlatformUserCommand`) | `POST /v1/admin/platform-users` |
+| `get(string $userId)` | `GET /v1/admin/platform-users/{user_id}` |
+| `update(string $userId, CommandInterface $command)` (`UpdatePlatformUserCommand`) | `PATCH /v1/admin/platform-users/{user_id}` |
+| `delete(string $userId)` | `DELETE /v1/admin/platform-users/{user_id}` |
+| `registerAccount(string $userId, CommandInterface $command)` (`RegisterPlatformUserAccountCommand`) | `POST /v1/admin/platform-users/{user_id}/accounts` |
+| `unlinkAccount(string $userId, string $accountId)` | `DELETE /v1/admin/platform-users/{user_id}/accounts/{account_id}` |
+
+```php
+use Mmt\TradingServiceSdk\PlatformUsers\Commands\CreatePlatformUserCommand;
+use Mmt\TradingServiceSdk\PlatformUsers\Commands\RegisterPlatformUserAccountCommand;
+
+$platformUsers = $trading->platformUsers();
+$result = $platformUsers->create(new CreatePlatformUserCommand(
+    broker_id: $brokerId,
+    email: 'trader@example.com',
+    credentials: ['server' => 'broker.example.com', 'password' => '...'],
+));
+
+// La cuenta debe existir ya en la plataforma antes de vincularla al perfil.
+$platformUsers->registerAccount($userId, new RegisterPlatformUserAccountCommand(
+    login: '123456',
+    service_ids: ['trading'],
+));
+```
+
+La creación está disponible para brokers TradeLocker, B2Trader y Match-Trader. Los comandos ofrecen parámetros nombrados en el IDE y serializan los campos no nulos. La API devuelve `credentials` tal como se enviaron; una actualización de ese campo reemplaza el objeto guardado. Eliminar el perfil quita sus vínculos, pero conserva las cuentas en el catálogo; desvincular una cuenta también la conserva junto con sus permisos de servicio.
+
 ## Arquitectura
 
 | Capa | Rol |
 |------|-----|
 | **`TradingService`** | Acceso a `brokerCatalog()` y fábrica de sesiones mediante `fromConnectionId`. Conserva el flujo de conexión anterior deprecado. |
 | **`BrokerCatalogClient`** | Seis operaciones del catálogo, compartiendo `TransportInterface`; sin reconexión automática. |
+| **`PlatformUserClient`** | Gestión administrativa de perfiles de usuario y vínculos de cuentas bajo `/v1/admin/platform-users`. |
 | **`BrokerSession` / `BrokerSessionInterface`** | Mantiene `connectionId` y delega en los servicios tipados de cada plataforma. |
 | **`MT5TradingService` + `MT5TradingServiceInterface`** | Contrato y rutas bajo `/v1/mt5/connections/{connectionId}/…`. |
 | **`B2TTradingService` + `B2TTradingServiceInterface`** | Contrato y rutas bajo `/v1/b2t/connections/{connectionId}/…`. |
@@ -318,6 +354,7 @@ src/
 │   ├── Shared/                   # BrokerConnectionResponse
 │   ├── MT5/                      # Contrato, servicio, Commands, ObjectResponses, Enums
 │   └── B2Trader/                 # Contrato, servicio, Commands, DTOs, ObjectResponses, Enums
+├── PlatformUsers/                # Cliente administrativo de perfiles y vínculos de cuentas
 ├── TransportDrivers/
 │   ├── Contracts/                # TransportInterface, TransportPacket, ActionResultInterface
 │   ├── Drivers/Http/             # TradingServiceHttpClient, ResponseResult
@@ -404,6 +441,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 
 | `v4.3.1.0` | Corrección: timestamps opcionales en el historial de deals MT5; omite valores null en la query y conserva cero. Añade `commission`, `swap` y `comment` nullable a `DealItem`. |
 | `v4.4.0.0` | Menor: incorpora TradeLocker, su contrato de 41 operaciones, DTOs y comandos, y el acceso `$session->tradelocker()`. |
+| `v4.5.0.0` | Menor: añade `TradingService::platformUsers()` y comandos tipados para listar, crear, editar y vincular perfiles con cuentas. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 

@@ -5,6 +5,7 @@ namespace Mmt\TradingServiceSdk\Platforms;
 use Exception;
 use Mmt\TradingServiceSdk\BrokerCatalog\BrokerCatalogClient;
 use Mmt\TradingServiceSdk\Contracts\ConnectCommandInterface;
+use Mmt\TradingServiceSdk\PlatformUsers\PlatformUserClient;
 use Mmt\TradingServiceSdk\Platforms\Shared\ObjectResponses\BrokerConnectionResponse;
 use Mmt\TradingServiceSdk\Session\BrokerSession;
 use Mmt\TradingServiceSdk\Session\BrokerSessionInterface;
@@ -22,6 +23,11 @@ class TradingService
     public function brokerCatalog(): BrokerCatalogClient
     {
         return new BrokerCatalogClient($this->transport);
+    }
+
+    public function platformUsers(): PlatformUserClient
+    {
+        return new PlatformUserClient($this->transport);
     }
 
     /**
