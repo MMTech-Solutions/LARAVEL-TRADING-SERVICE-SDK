@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents margin and balance information for a TradeLocker account.
  */
+#[WireMapped]
 final readonly class MarginLevelData
 {
     public function __construct(

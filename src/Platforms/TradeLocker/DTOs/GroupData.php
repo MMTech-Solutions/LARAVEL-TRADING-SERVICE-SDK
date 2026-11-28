@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents a TradeLocker account group with its settings.
  */
+#[WireMapped]
 final readonly class GroupData
 {
     public function __construct(

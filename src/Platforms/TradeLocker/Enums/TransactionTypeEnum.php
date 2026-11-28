@@ -9,4 +9,6 @@ enum TransactionTypeEnum: string
 {
     case Deposit    = 'deposit';
     case Withdrawal = 'withdrawal';
+    case Balance = 'BALANCE';
+    case Credit = 'CREDIT';
 }

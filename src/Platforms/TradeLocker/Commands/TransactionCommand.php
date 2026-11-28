@@ -3,6 +3,7 @@
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands;
 
 use Mmt\TradingServiceSdk\Contracts\CommandInterface;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Enums\TransactionBucketEnum;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Enums\TransactionTypeEnum;
 use Override;
 
@@ -22,6 +23,8 @@ class TransactionCommand implements CommandInterface
         // Optional fields
         public readonly ?string $comment = null,
         public readonly ?TransactionTypeEnum $type = null,
+        public readonly ?TransactionBucketEnum $bucket = null,
+        public readonly ?string $idempotency_key = null,
     ) {}
 
     /**
@@ -45,6 +48,14 @@ class TransactionCommand implements CommandInterface
 
         if ($this->type !== null) {
             $data['type'] = $this->type->value;
+        }
+
+        if ($this->bucket !== null) {
+            $data['bucket'] = $this->bucket->value;
+        }
+
+        if ($this->idempotency_key !== null) {
+            $data['idempotency_key'] = $this->idempotency_key;
         }
 
         return $data;

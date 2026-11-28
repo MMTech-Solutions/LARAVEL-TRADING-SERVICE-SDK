@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.6.0.0` (etiqueta Git `v4.6.0.0`). Release anterior: `v4.5.0.0`.
+**Versión estable:** `4.6.1.0` (etiqueta Git `v4.6.1.0`). Release anterior: `v4.6.0.0`.
 
-**Novedades en v4.6.0.0:** añade DTOs tipados e hidratables para las respuestas de platform-users, incluidas sus cuentas, servidores y servicios.
+**Novedades en v4.6.1.0:** corrige parámetros de margen, posiciones y transacciones de TradeLocker y habilita la hidratación de sus DTOs.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -349,6 +349,10 @@ $symbols = $tradeLocker->listSymbols();
 - Contrato e implementación: `src/Platforms/TradeLocker/Contracts/`
 - Ruta base: `/v1/tradelocker/connections/{connection_id}/`
 
+Usa `GetMarginLevelsCommand(logins: ['123', '456'])` para consultar el margen de varias cuentas. Los comandos de apertura y cierre aceptan `wait_fill`, y el cierre también admite `login`, `symbol` y `position_side` según el contrato compartido de la API. Para enviar `bucket` en una transacción, usa `TransactionBucketEnum::Balance` o `TransactionBucketEnum::Credit`. El comando también admite `idempotency_key`.
+
+Las respuestas con DTO se pueden hidratar con `getMappedData(ClaseDelDTO::class)`, también cuando la operación devuelve una lista.
+
 ## Estructura del código (resumen)
 
 ```
@@ -451,6 +455,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.4.0.0` | Menor: incorpora TradeLocker, su contrato de 41 operaciones, DTOs y comandos, y el acceso `$session->tradelocker()`. |
 | `v4.5.0.0` | Menor: añade `TradingService::platformUsers()` y comandos tipados para listar, crear, editar y vincular perfiles con cuentas. |
 | `v4.6.0.0` | Menor: añade DTOs hidratables para perfiles platform-users y las respuestas de sus operaciones de cuenta. |
+| `v4.6.1.0` | Corrección: alinea los comandos y tipos de respuesta de TradeLocker con OpenAPI. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 

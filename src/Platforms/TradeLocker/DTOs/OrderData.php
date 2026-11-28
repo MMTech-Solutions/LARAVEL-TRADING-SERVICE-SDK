@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents a pending or active order in TradeLocker.
  */
+#[WireMapped]
 final readonly class OrderData
 {
     public function __construct(

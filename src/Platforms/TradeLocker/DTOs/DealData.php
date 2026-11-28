@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents a completed deal (execution) in TradeLocker.
  */
+#[WireMapped]
 final readonly class DealData
 {
     public function __construct(

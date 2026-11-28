@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents the result returned when a specific position is closed in TradeLocker.
  */
+#[WireMapped]
 final readonly class ClosePositionData
 {
     public function __construct(

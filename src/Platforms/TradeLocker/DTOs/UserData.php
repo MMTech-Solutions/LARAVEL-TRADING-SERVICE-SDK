@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents the full profile data for a TradeLocker user account.
  */
+#[WireMapped]
 final readonly class UserData
 {
     public function __construct(

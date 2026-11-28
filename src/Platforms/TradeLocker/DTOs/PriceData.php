@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Mmt\TradingServiceSdk\Platforms\TradeLocker\DTOs;
 
+use Mmt\TradingServiceSdk\WireHydration\Attributes\WireMapped;
+
 /**
  * Represents the current market price snapshot for a symbol in TradeLocker.
  */
+#[WireMapped]
 final readonly class PriceData
 {
     public function __construct(

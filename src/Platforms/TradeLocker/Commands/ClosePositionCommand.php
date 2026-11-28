@@ -19,6 +19,10 @@ class ClosePositionCommand implements CommandInterface
         // Optional fields
         public readonly ?float $volume = null,
         public readonly ?string $comment = null,
+        public readonly ?bool $wait_fill = null,
+        public readonly ?string $login = null,
+        public readonly ?string $symbol = null,
+        public readonly ?string $position_side = null,
     ) {}
 
     /**
@@ -40,6 +44,22 @@ class ClosePositionCommand implements CommandInterface
 
         if ($this->comment !== null) {
             $data['comment'] = $this->comment;
+        }
+
+        if ($this->wait_fill !== null) {
+            $data['wait_fill'] = $this->wait_fill;
+        }
+
+        if ($this->login !== null) {
+            $data['login'] = $this->login;
+        }
+
+        if ($this->symbol !== null) {
+            $data['symbol'] = $this->symbol;
+        }
+
+        if ($this->position_side !== null) {
+            $data['position_side'] = $this->position_side;
         }
 
         return $data;

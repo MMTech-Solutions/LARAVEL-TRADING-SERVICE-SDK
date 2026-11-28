@@ -12,6 +12,7 @@ use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\ClosePositionCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\CreateUserCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetClosedPositionsCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetDealsHistoryCommand;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetMarginLevelsCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetOrdersByTicketsCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetOrdersCommand;
 use Mmt\TradingServiceSdk\Platforms\TradeLocker\Commands\GetPriceHistoryCommand;
@@ -82,13 +83,13 @@ interface TradeLockerTradingServiceInterface
 
     /**
      * @param  SetUserAccessCommand  $command
-     * @return ActionResultInterface<null>
+     * @return ActionResultInterface<array> ActionResultData payload.
      */
     public function setUserAccess(CommandInterface $command): ActionResultInterface;
 
     /**
      * @param  ChangePasswordCommand  $command
-     * @return ActionResultInterface<null>
+     * @return ActionResultInterface<array> ActionResultData payload.
      */
     public function changePassword(CommandInterface $command): ActionResultInterface;
 
@@ -104,6 +105,7 @@ interface TradeLockerTradingServiceInterface
     public function getMarginLevel(string $login): ActionResultInterface;
 
     /**
+     * @param  GetMarginLevelsCommand  $command
      * @return ActionResultInterface<MarginLevelData[]>
      */
     public function getMarginLevels(CommandInterface $command): ActionResultInterface;
@@ -210,7 +212,7 @@ interface TradeLockerTradingServiceInterface
 
     /**
      * @param  ModifyPositionCommand  $command
-     * @return ActionResultInterface<null>
+     * @return ActionResultInterface<array> Empty object decoded as an array.
      */
     public function modifyPosition(CommandInterface $command): ActionResultInterface;
 
@@ -222,7 +224,7 @@ interface TradeLockerTradingServiceInterface
 
     /**
      * @param  CloseAllPositionsCommand  $command
-     * @return ActionResultInterface<PositionData[]>
+     * @return ActionResultInterface<ClosedPositionData[]>
      */
     public function closeAllPositions(CommandInterface $command): ActionResultInterface;
 

@@ -23,6 +23,7 @@ class OpenPositionCommand implements CommandInterface
         public readonly ?float $sl = null,
         public readonly ?float $tp = null,
         public readonly ?string $comment = null,
+        public readonly ?bool $wait_fill = null,
     ) {}
 
     /**
@@ -54,6 +55,10 @@ class OpenPositionCommand implements CommandInterface
 
         if ($this->comment !== null) {
             $data['comment'] = $this->comment;
+        }
+
+        if ($this->wait_fill !== null) {
+            $data['wait_fill'] = $this->wait_fill;
         }
 
         return $data;
