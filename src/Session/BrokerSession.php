@@ -5,6 +5,7 @@ namespace Mmt\TradingServiceSdk\Session;
 use Mmt\TradingServiceSdk\Platforms\B2Trader\Contracts\B2TTradingServiceInterface;
 use Mmt\TradingServiceSdk\Platforms\CTrader\Contracts\CTraderTradingServiceInterface;
 use Mmt\TradingServiceSdk\Platforms\MT5\Contracts\MT5TradingServiceInterface;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Contracts\TradeLockerTradingServiceInterface;
 use Override;
 
 class BrokerSession implements BrokerSessionInterface
@@ -35,6 +36,15 @@ class BrokerSession implements BrokerSessionInterface
     {
         return resolve(
             CTraderTradingServiceInterface::class,
+            ['connectionId' => $this->connectionId]
+        );
+    }
+
+    #[Override]
+    public function tradelocker(): TradeLockerTradingServiceInterface
+    {
+        return resolve(
+            TradeLockerTradingServiceInterface::class,
             ['connectionId' => $this->connectionId]
         );
     }

@@ -1,10 +1,10 @@
 # mmt/laravel-trading-service-sdk
 
-Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader y futuras) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
+Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.3.1.0` (etiqueta Git `v4.3.1.0`). Release anterior: `v4.3.0.0`.
+**Versión estable:** `4.4.0.0` (etiqueta Git `v4.4.0.0`). Release anterior: `v4.3.1.0`.
 
-**Novedades en v4.3.1.0:** alinea el historial de deals MT5 con la API: timestamps opcionales en `GetDealsHistoryCommand` y campos nullable `commission`, `swap` y `comment` en `DealItem`. Conserva compatibilidad con las llamadas existentes.
+**Novedades en v4.4.0.0:** incorpora soporte para TradeLocker con su contrato, servicio, comandos y DTOs, además del acceso `$session->tradelocker()`.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -13,7 +13,7 @@ Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading
 - Centralizar URLs, verbos HTTP y forma de las peticiones respecto al contrato del servicio remoto.
 - Exponer **comandos** (`CommandInterface` + DTOs con `toArray()`) y un **resultado de acción** uniforme (`ActionResultInterface`), materializado en HTTP por `ResponseResult`, alineado con el envelope JSON del API.
 - Integrarse en **Laravel** mediante service provider, configuración y contenedor de inyección de dependencias.
-- Soportar múltiples plataformas de trading desde la misma sesión: `$session->mt5()`, `$session->b2t()`.
+- Soportar múltiples plataformas de trading desde la misma sesión: `$session->mt5()`, `$session->b2t()`, `$session->ctrader()` y `$session->tradelocker()`.
 
 ## Requisitos
 
@@ -222,9 +222,11 @@ Puedes resolver cualquier interfaz de plataforma directamente si ya conoces el `
 ```php
 use Mmt\TradingServiceSdk\Platforms\MT5\Contracts\MT5TradingServiceInterface;
 use Mmt\TradingServiceSdk\Platforms\B2Trader\Contracts\B2TTradingServiceInterface;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Contracts\TradeLockerTradingServiceInterface;
 
 $mt5 = resolve(MT5TradingServiceInterface::class, ['connectionId' => $connectionId]);
 $b2t = resolve(B2TTradingServiceInterface::class, ['connectionId' => $connectionId]);
+$tradeLocker = resolve(TradeLockerTradingServiceInterface::class, ['connectionId' => $connectionId]);
 ```
 
 El provider registra ambas implementaciones con **`bind`**, no singleton, para que cada resolución pueda llevar su propio `connectionId`.
@@ -252,9 +254,10 @@ La forma devuelta al conectar está descrita en `Platforms\Shared\ObjectResponse
 |------|-----|
 | **`TradingService`** | Acceso a `brokerCatalog()` y fábrica de sesiones mediante `fromConnectionId`. Conserva el flujo de conexión anterior deprecado. |
 | **`BrokerCatalogClient`** | Seis operaciones del catálogo, compartiendo `TransportInterface`; sin reconexión automática. |
-| **`BrokerSession` / `BrokerSessionInterface`** | Mantiene `connectionId` y delega en `mt5()` y `b2t()`. |
+| **`BrokerSession` / `BrokerSessionInterface`** | Mantiene `connectionId` y delega en los servicios tipados de cada plataforma. |
 | **`MT5TradingService` + `MT5TradingServiceInterface`** | Contrato y rutas bajo `/v1/mt5/connections/{connectionId}/…`. |
 | **`B2TTradingService` + `B2TTradingServiceInterface`** | Contrato y rutas bajo `/v1/b2t/connections/{connectionId}/…`. |
+| **`TradeLockerTradingService` + `TradeLockerTradingServiceInterface`** | Contrato y rutas bajo `/v1/tradelocker/connections/{connectionId}/…`, alineados con la referencia OpenAPI de TradeLocker. |
 | **Comandos** (`Contracts/CommandInterface`, `Platforms/*/Commands`) | Entrada serializable vía `toArray()`. Los comandos de conexión implementan también `ConnectCommandInterface`. |
 | **Transporte** (`TransportInterface`, `TransportPacket`, `TradingServiceHttpClient`) | Aísla método, endpoint, query serializada y timeouts opcionales en metadata del paquete. |
 | **`ActionResultInterface`** | Contrato del resultado; **`ResponseResult`** (HTTP) es la implementación por defecto. |
@@ -286,6 +289,21 @@ La lista autoritativa de operaciones disponibles es **`B2TTradingServiceInterfac
 |---|---|
 | `DTOs/` | Entidades de dominio reutilizables: `Account`, `AccountAccessData`, `AccountState`, `Asset`, `BulkClosedPosition`, `ClosedPosition`, `DealInfo`, `GroupInfo`, `LeverageProfile`, `MarginLevel`, `Order`, `Position`, `RoleInfo`, `SymbolInfo`, `TickInfo`, `TransactionHistoryItem`, `UserAccessData`, `UserProfile` |
 | `ObjectResponses/` | Envoltorios de operación específicos (siempre con sufijo `Response`): `OpenPositionResponse`, `ClosePositionResponse`, `CloseAllPositionsResponse`, `ClosedPositionsResponse`, `GroupsResponse`, `AccountGroupResponse`, `AccountsByLoginResponse`, `AddBalanceResponse`, `SetBalanceResponse`, `ServerTimeResponse` |
+
+### TradeLocker
+
+La lista autoritativa de operaciones disponibles es **`TradeLockerTradingServiceInterface`**, alineada con las 41 operaciones de plataforma de la referencia OpenAPI: usuarios y cuentas, margen, transacciones, posiciones, órdenes, deals, historial de precios, símbolos y grupos.
+
+```php
+$tradeLocker = $session->tradelocker();
+$serverTime = $tradeLocker->getServerTime();
+$symbols = $tradeLocker->listSymbols();
+```
+
+- Comandos: `src/Platforms/TradeLocker/Commands/`
+- DTOs: `src/Platforms/TradeLocker/DTOs/`
+- Contrato e implementación: `src/Platforms/TradeLocker/Contracts/`
+- Ruta base: `/v1/tradelocker/connections/{connection_id}/`
 
 ## Estructura del código (resumen)
 
@@ -385,6 +403,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.3.0.0` | Menor: `brokerCatalog()` con listado, creación, consulta, actualización, eliminación y servidor derivado; `sessionFromBrokerId()`; transporte HTTP `DELETE`. Depreca el flujo anterior de conexión sin eliminarlo; mantiene `fromConnectionId` vigente. No incluye `reconnect`. |
 
 | `v4.3.1.0` | Corrección: timestamps opcionales en el historial de deals MT5; omite valores null en la query y conserva cero. Añade `commission`, `swap` y `comment` nullable a `DealItem`. |
+| `v4.4.0.0` | Menor: incorpora TradeLocker, su contrato de 41 operaciones, DTOs y comandos, y el acceso `$session->tradelocker()`. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 

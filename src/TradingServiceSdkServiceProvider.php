@@ -9,6 +9,8 @@ use Mmt\TradingServiceSdk\Platforms\CTrader\Contracts\CTraderTradingService;
 use Mmt\TradingServiceSdk\Platforms\CTrader\Contracts\CTraderTradingServiceInterface;
 use Mmt\TradingServiceSdk\Platforms\MT5\Contracts\MT5TradingService;
 use Mmt\TradingServiceSdk\Platforms\MT5\Contracts\MT5TradingServiceInterface;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Contracts\TradeLockerTradingService;
+use Mmt\TradingServiceSdk\Platforms\TradeLocker\Contracts\TradeLockerTradingServiceInterface;
 use Mmt\TradingServiceSdk\Platforms\TradingService;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\TransportInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Drivers\Http\TradingServiceHttpClient;
@@ -26,6 +28,7 @@ class TradingServiceSdkServiceProvider extends ServiceProvider
         $this->app->bind(MT5TradingServiceInterface::class, MT5TradingService::class);
         $this->app->bind(B2TTradingServiceInterface::class, B2TTradingService::class);
         $this->app->bind(CTraderTradingServiceInterface::class, CTraderTradingService::class);
+        $this->app->bind(TradeLockerTradingServiceInterface::class, TradeLockerTradingService::class);
         $this->app->singleton(TradingService::class);
     }
 

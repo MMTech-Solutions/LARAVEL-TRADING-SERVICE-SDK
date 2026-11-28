@@ -10,6 +10,7 @@ enum PlatformEnum: int
     case MT5 = 1;
     case B2T = 2;
     case CT  = 3;
+    case TL  = 4;
 
     public static function tryFromString(string $platform): self
     {
@@ -17,6 +18,7 @@ enum PlatformEnum: int
             'mt5'            => self::MT5,
             'b2t'            => self::B2T,
             'ct', 'ctrader'  => self::CT,
+            'tl', 'tradelocker' => self::TL,
             default          => throw new PlatformNotSupportedException(),
         };
     }
