@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `4.5.0.0` (etiqueta Git `v4.5.0.0`). Release anterior: `v4.4.0.0`.
+**Versión estable:** `4.6.0.0` (etiqueta Git `v4.6.0.0`). Release anterior: `v4.5.0.0`.
 
-**Novedades en v4.5.0.0:** incorpora el cliente administrativo de platform-users, con comandos tipados para búsqueda, creación, edición y registro de cuentas.
+**Novedades en v4.6.0.0:** añade DTOs tipados e hidratables para las respuestas de platform-users, incluidas sus cuentas, servidores y servicios.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -263,9 +263,12 @@ Los perfiles se gestionan desde `TradingService::platformUsers()`, fuera de `Bro
 | `registerAccount(string $userId, CommandInterface $command)` (`RegisterPlatformUserAccountCommand`) | `POST /v1/admin/platform-users/{user_id}/accounts` |
 | `unlinkAccount(string $userId, string $accountId)` | `DELETE /v1/admin/platform-users/{user_id}/accounts/{account_id}` |
 
+Las operaciones que devuelven un perfil están anotadas con `ActionResultInterface<PlatformUserData>`; `list` devuelve `ActionResultInterface<PlatformUserData[]>`. El envelope se mantiene para exponer errores del servicio. Hidrata el perfil con `getMappedData(PlatformUserData::class)`; sus cuentas, servidor y servicios también tienen DTOs tipados.
+
 ```php
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\CreatePlatformUserCommand;
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\RegisterPlatformUserAccountCommand;
+use Mmt\TradingServiceSdk\PlatformUsers\DTOs\PlatformUserData;
 
 $platformUsers = $trading->platformUsers();
 $result = $platformUsers->create(new CreatePlatformUserCommand(
@@ -273,6 +276,11 @@ $result = $platformUsers->create(new CreatePlatformUserCommand(
     email: 'trader@example.com',
     credentials: ['server' => 'broker.example.com', 'password' => '...'],
 ));
+
+if ($result->isSuccess()) {
+    $user = $result->getMappedData(PlatformUserData::class);
+    $userId = $user->id;
+}
 
 // La cuenta debe existir ya en la plataforma antes de vincularla al perfil.
 $platformUsers->registerAccount($userId, new RegisterPlatformUserAccountCommand(
@@ -289,7 +297,7 @@ La creación está disponible para brokers TradeLocker, B2Trader y Match-Trader.
 |------|-----|
 | **`TradingService`** | Acceso a `brokerCatalog()` y fábrica de sesiones mediante `fromConnectionId`. Conserva el flujo de conexión anterior deprecado. |
 | **`BrokerCatalogClient`** | Seis operaciones del catálogo, compartiendo `TransportInterface`; sin reconexión automática. |
-| **`PlatformUserClient`** | Gestión administrativa de perfiles de usuario y vínculos de cuentas bajo `/v1/admin/platform-users`. |
+| **`PlatformUserClient`** | Gestión administrativa de perfiles y vínculos de cuentas, con DTOs hidratables bajo `/v1/admin/platform-users`. |
 | **`BrokerSession` / `BrokerSessionInterface`** | Mantiene `connectionId` y delega en los servicios tipados de cada plataforma. |
 | **`MT5TradingService` + `MT5TradingServiceInterface`** | Contrato y rutas bajo `/v1/mt5/connections/{connectionId}/…`. |
 | **`B2TTradingService` + `B2TTradingServiceInterface`** | Contrato y rutas bajo `/v1/b2t/connections/{connectionId}/…`. |
@@ -442,6 +450,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.3.1.0` | Corrección: timestamps opcionales en el historial de deals MT5; omite valores null en la query y conserva cero. Añade `commission`, `swap` y `comment` nullable a `DealItem`. |
 | `v4.4.0.0` | Menor: incorpora TradeLocker, su contrato de 41 operaciones, DTOs y comandos, y el acceso `$session->tradelocker()`. |
 | `v4.5.0.0` | Menor: añade `TradingService::platformUsers()` y comandos tipados para listar, crear, editar y vincular perfiles con cuentas. |
+| `v4.6.0.0` | Menor: añade DTOs hidratables para perfiles platform-users y las respuestas de sus operaciones de cuenta. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 

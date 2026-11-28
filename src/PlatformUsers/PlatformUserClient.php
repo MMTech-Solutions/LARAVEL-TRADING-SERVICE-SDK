@@ -8,6 +8,7 @@ use Mmt\TradingServiceSdk\PlatformUsers\Commands\CreatePlatformUserCommand;
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\ListPlatformUsersCommand;
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\RegisterPlatformUserAccountCommand;
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\UpdatePlatformUserCommand;
+use Mmt\TradingServiceSdk\PlatformUsers\DTOs\PlatformUserData;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\ActionResultInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\TransportInterface;
 use Mmt\TradingServiceSdk\TransportDrivers\Contracts\TransportPacket;
@@ -28,7 +29,7 @@ final class PlatformUserClient
      * List users or check whether a user already exists for a broker and email.
      *
      * @param  ListPlatformUsersCommand|null  $command
-     * @return ActionResultInterface<array>
+     * @return ActionResultInterface<PlatformUserData[]>
      */
     public function list(?CommandInterface $command = null): ActionResultInterface
     {
@@ -46,7 +47,7 @@ final class PlatformUserClient
      * credentials. Credentials are stored and returned by the API as sent.
      *
      * @param  CreatePlatformUserCommand  $command
-     * @return ActionResultInterface<array>
+     * @return ActionResultInterface<PlatformUserData>
      */
     public function create(CommandInterface $command): ActionResultInterface
     {
@@ -60,7 +61,7 @@ final class PlatformUserClient
     /**
      * Retrieve a platform user profile, including its credentials as stored by the API.
      *
-     * @return ActionResultInterface<array>
+     * @return ActionResultInterface<PlatformUserData>
      */
     public function get(string $userId): ActionResultInterface
     {
@@ -71,7 +72,7 @@ final class PlatformUserClient
      * Update a platform user profile. A supplied credentials object replaces the stored object.
      *
      * @param  UpdatePlatformUserCommand  $command
-     * @return ActionResultInterface<array>
+     * @return ActionResultInterface<PlatformUserData>
      */
     public function update(string $userId, CommandInterface $command): ActionResultInterface
     {
@@ -99,7 +100,7 @@ final class PlatformUserClient
      * on the broker and merges any service grants before linking it.
      *
      * @param  RegisterPlatformUserAccountCommand  $command
-     * @return ActionResultInterface<array>
+     * @return ActionResultInterface<PlatformUserData>
      */
     public function registerAccount(string $userId, CommandInterface $command): ActionResultInterface
     {
@@ -113,7 +114,7 @@ final class PlatformUserClient
     /**
      * Remove an account link while leaving the account and its service grants in the catalog.
      *
-     * @return ActionResultInterface<null>
+     * @return ActionResultInterface<PlatformUserData>
      */
     public function unlinkAccount(string $userId, string $accountId): ActionResultInterface
     {
