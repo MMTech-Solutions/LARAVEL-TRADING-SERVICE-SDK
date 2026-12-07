@@ -2,9 +2,9 @@
 
 Cliente PHP (**SDK**) para Laravel que integra aplicaciones con el **MMT Trading Service**: operaciones de administración de brokers y de plataformas de trading (MT5, B2Trader, cTrader y TradeLocker) mediante una API tipada, sin acoplar el dominio de la aplicación a detalles HTTP.
 
-**Versión estable:** `5.0.0.0` (etiqueta Git `v5.0.0.0`). Release anterior: `v4.6.1.0`.
+**Versión estable:** `5.1.0.0` (etiqueta Git `v5.1.0.0`). Release anterior: `v5.0.0.0`.
 
-**Novedades en v5.0.0.0:** `TradeLockerConnectCommand` registra el broker en el catálogo de MMT. Actualiza las llamadas al constructor para pasar `name`, `credentials` y, opcionalmente, `sdk`.
+**Novedades en v5.1.0.0:** el listado `GET /v1/admin/platform-users` acepta `account_id` y `login`, además de `broker_id` y `email`. Los filtros se combinan y la respuesta sigue incluyendo `credentials`.
 
 > **⚠ Breaking changes en v3.0.0.0** — La configuración de conexión B2Trader incorpora el contrato completo de Kafka. Ver [Migración desde v2.x](#migración-desde-v2x).
 
@@ -486,6 +486,7 @@ Este repositorio usa etiquetas Git para releases públicas:
 | `v4.6.0.0` | Menor: añade DTOs hidratables para perfiles platform-users y las respuestas de sus operaciones de cuenta. |
 | `v4.6.1.0` | Corrección: alinea los comandos y tipos de respuesta de TradeLocker con OpenAPI. |
 | `v5.0.0.0` | **Breaking:** cambia el constructor de `TradeLockerConnectCommand` y dirige el alta de TradeLocker al catálogo de MMT. |
+| `v5.1.0.0` | Menor: el listado de platform users acepta `account_id` y `login`, además de `broker_id` y `email`. |
 
 En la aplicación consumidora fija la dependencia a la etiqueta concreta (p. ej. `2.0.0.0`) o al criterio semver que uses internamente.
 
