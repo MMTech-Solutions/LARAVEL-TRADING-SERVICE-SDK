@@ -7,10 +7,10 @@ use Mmt\TradingServiceSdk\Contracts\CommandInterface;
 class CreateUserCommand implements CommandInterface
 {
     public function __construct(
-        public readonly string $password,
         public readonly string $group,
         public readonly string $email,
         public readonly int $leverage,
+        public readonly ?string $password = null,
         public readonly ?string $login = null,
         public readonly ?string $agent_account = null,
         public readonly ?string $password_investor = null,
