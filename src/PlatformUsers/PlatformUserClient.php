@@ -26,7 +26,11 @@ final class PlatformUserClient
     public function __construct(private readonly TransportInterface $transport) {}
 
     /**
-     * List users or check whether a user already exists for a broker and email.
+     * List users or look up the user that owns an account.
+     *
+     * Filters combine. broker_id and email check whether a user already exists
+     * on a broker. account_id or login returns the owner of an account. An
+     * account with no user yields an empty list. Credentials are included.
      *
      * @param  ListPlatformUsersCommand|null  $command
      * @return ActionResultInterface<PlatformUserData[]>

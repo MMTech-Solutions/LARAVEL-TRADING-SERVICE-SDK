@@ -255,7 +255,7 @@ Los perfiles se gestionan desde `TradingService::platformUsers()`, fuera de `Bro
 
 | Método | Petición |
 |--------|----------|
-| `list(?CommandInterface $command = null)` (`ListPlatformUsersCommand`) | `GET /v1/admin/platform-users` |
+| `list(?CommandInterface $command = null)` (`ListPlatformUsersCommand`: `broker_id`, `email`, `account_id`, `login`) | `GET /v1/admin/platform-users` |
 | `create(CommandInterface $command)` (`CreatePlatformUserCommand`) | `POST /v1/admin/platform-users` |
 | `get(string $userId)` | `GET /v1/admin/platform-users/{user_id}` |
 | `update(string $userId, CommandInterface $command)` (`UpdatePlatformUserCommand`) | `PATCH /v1/admin/platform-users/{user_id}` |
@@ -264,6 +264,8 @@ Los perfiles se gestionan desde `TradingService::platformUsers()`, fuera de `Bro
 | `unlinkAccount(string $userId, string $accountId)` | `DELETE /v1/admin/platform-users/{user_id}/accounts/{account_id}` |
 
 Las operaciones que devuelven un perfil están anotadas con `ActionResultInterface<PlatformUserData>`; `list` devuelve `ActionResultInterface<PlatformUserData[]>`. El envelope se mantiene para exponer errores del servicio. Hidrata el perfil con `getMappedData(PlatformUserData::class)`; sus cuentas, servidor y servicios también tienen DTOs tipados.
+
+El listado combina los filtros que se envíen. `broker_id` con `email` comprueba si el usuario ya existe en el broker; `account_id` o `login` devuelve al dueño de la cuenta. Una cuenta sin usuario produce una lista vacía, y la respuesta incluye `credentials`. `login` se pasa tal como está catalogado (en TradeLocker, `L#801407`); el transporte lo codifica en la query. Un login puede repetirse entre brokers, así que conviene acompañarlo de `broker_id`.
 
 ```php
 use Mmt\TradingServiceSdk\PlatformUsers\Commands\CreatePlatformUserCommand;
