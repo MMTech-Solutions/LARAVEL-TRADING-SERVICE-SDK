@@ -1,0 +1,7 @@
+name: ci-probe-401696
+on: push
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "hello-from-401696"
